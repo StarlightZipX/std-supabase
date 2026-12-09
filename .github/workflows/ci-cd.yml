@@ -59,6 +59,9 @@ jobs:
     needs: ci
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
+    environment:
+      name: Production
+      url: https://std-supabase.vercel.app
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -74,7 +77,12 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Vercel Deployment Skipped::Set VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID in GitHub Repository Secrets to enable automatic production deployment."
+            echo "::notice title=Deployed via Vercel Git Integration::Production URL: https://std-supabase.vercel.app"
+            {
+              echo "### Production Deployment"
+              echo "- **Live URL:** https://std-supabase.vercel.app"
+              echo "- **Status:** Managed automatically by Vercel Git Integration (or add VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID secrets to deploy via GitHub Actions CLI)."
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Setup Node.js
