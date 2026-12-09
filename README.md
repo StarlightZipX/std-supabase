@@ -2,7 +2,8 @@
 
 [![CI/CD Pipeline](https://github.com/StarlightZipX/std-supabase/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/StarlightZipX/std-supabase/actions/workflows/ci-cd.yml)
 
-> 🌐 **เข้าใช้งานเว็บแอป (Production):** [https://std-supabase.vercel.app](https://std-supabase.vercel.app)  
+> 🌐 **เข้าใช้งานเว็บแอป (Vercel):** [https://std-supabase.vercel.app](https://std-supabase.vercel.app)  
+> 🔷 **เข้าใช้งานเว็บแอป (Netlify):** [https://std-supabase-3oca.netlify.app](https://std-supabase-3oca.netlify.app)  
 > 🚀 **ดูสถานะ Deployments:** [GitHub Deployments](https://github.com/StarlightZipX/std-supabase/deployments) · [GitHub Actions](https://github.com/StarlightZipX/std-supabase/actions)
 
 เว็บแอปพลิเคชันสำหรับจัดการข้อมูลนักเรียน (**วิทยาลัยเทคนิคระยอง**) สร้างด้วย **Next.js (App Router + TypeScript + Tailwind CSS)** เชื่อมต่อกับ **Supabase Database, Storage และ Authentication**
@@ -48,14 +49,20 @@ npm run dev
 
 เปิดใช้งานได้ที่ [http://localhost:3000](http://localhost:3000)
 
-## CI/CD (GitHub Actions + Vercel)
+## CI/CD (GitHub Actions + Vercel + Netlify)
 
-โปรเจคนี้ตั้งค่า Workflow ไว้ที่ `.github/workflows/ci-cd.yml` และเชื่อมกับ **Vercel Git Integration** แล้ว:
+โปรเจคนี้ตั้งค่า Workflow ไว้ที่ `.github/workflows/ci-cd.yml`:
 
 - **CI (`ci`):** ทำงานอัตโนมัติเมื่อ `push` หรือเปิด `pull_request` เข้า `main` เพื่อรัน `npx next typegen && npx tsc --noEmit`, `npm run lint` และ `npm run build`
-- **CD (`Vercel`):** ทุกครั้งที่ `push` ลง `main` โปรเจคจะถูก Build และ Deploy อัตโนมัติไปยัง [https://std-supabase.vercel.app](https://std-supabase.vercel.app)
+- **CD — Vercel (`deploy-production`):** เชื่อมกับ **Vercel Git Integration** แล้ว ทุกการ `push` ลง `main` จะ Deploy ไปยัง [https://std-supabase.vercel.app](https://std-supabase.vercel.app) อัตโนมัติ
+- **CD — Netlify (`deploy-netlify`):** มี `netlify.toml` พร้อมรองรับ Next.js 16 (Node 24 + `SECRETS_SCAN_OMIT_KEYS` สำหรับ `NEXT_PUBLIC_*`)
 
 ### การตั้งค่าเพิ่มเติมสำหรับ Production
 
-1. **บน Supabase Dashboard (`Authentication > URL Configuration`):** เพิ่ม `https://std-supabase.vercel.app` ใน **Site URL** และ `https://std-supabase.vercel.app/auth/confirm` ใน **Redirect URLs** เพื่อให้ลิงก์ยืนยันอีเมลทำงานบนเว็บจริงได้
-2. **การสั่ง Deploy ผ่าน GitHub Actions CLI (ทางเลือก):** หากต้องการให้ GitHub Actions เป็นตัวสั่ง Deploy แทน Vercel Git Integration ให้เพิ่ม Repository Secrets (`VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`) และตั้ง `"git": { "deploymentEnabled": false }` ใน `vercel.json`
+1. **บน Supabase Dashboard (`Authentication > URL Configuration`):** เพิ่มโดเมนของเว็บที่ใช้งานจริงลงใน **Site URL** และ **Redirect URLs** เพื่อให้ลิงก์ยืนยันอีเมลทำงานได้:
+   - `https://std-supabase.vercel.app/auth/confirm`
+   - `https://std-supabase-3oca.netlify.app/auth/confirm`
+2. **เปิด Auto-Deploy บน Netlify ผ่าน GitHub Actions (หรือเชื่อม Git ใน Netlify UI):**
+   - **วิธี A (GitHub Actions):** เพิ่ม Secrets `NETLIFY_AUTH_TOKEN` (จาก Netlify User Settings > Applications > Personal access tokens) และ `NETLIFY_SITE_ID` (`18c85256-d6f1-4f5a-97b2-df3309300625`) ใน GitHub Repository Secrets
+   - **วิธี B (Netlify Git CD):** เข้าไปที่ [Netlify Project Settings](https://app.netlify.com/projects/std-supabase-3oca) แล้วเชื่อม Repo `StarlightZipX/std-supabase` โดยตรง
+3. **การสั่ง Deploy ขึ้น Vercel ผ่าน GitHub Actions CLI (ทางเลือก):** เพิ่ม Repository Secrets (`VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`) และตั้ง `"git": { "deploymentEnabled": false }` ใน `vercel.json`

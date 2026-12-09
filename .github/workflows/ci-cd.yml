@@ -79,7 +79,7 @@ jobs:
             echo "configured=false" >> "$GITHUB_OUTPUT"
             echo "::notice title=Deployed via Vercel Git Integration::Production URL: https://std-supabase.vercel.app"
             {
-              echo "### Production Deployment"
+              echo "### Production Deployment (Vercel)"
               echo "- **Live URL:** https://std-supabase.vercel.app"
               echo "- **Status:** Managed automatically by Vercel Git Integration (or add VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID secrets to deploy via GitHub Actions CLI)."
             } >> "$GITHUB_STEP_SUMMARY"
@@ -106,3 +106,64 @@ jobs:
       - name: Deploy prebuilt artifacts to Vercel
         if: steps.vercel-check.outputs.configured == 'true'
         run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+  deploy-netlify:
+    name: Deploy to Netlify (Production)
+    needs: ci
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment:
+      name: Netlify Production
+      url: https://std-supabase-3oca.netlify.app
+    env:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Netlify secrets
+        id: netlify-check
+        run: |
+          if [ -n "$NETLIFY_AUTH_TOKEN" ] && [ -n "$NETLIFY_SITE_ID" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Netlify Secrets Not Set::Set NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID in GitHub Secrets (or connect repo in Netlify UI) for automatic Netlify deploys."
+            {
+              echo "### Netlify Deployment"
+              echo "- **Site URL:** https://std-supabase-3oca.netlify.app"
+              echo "- **Setup:** Add \`NETLIFY_AUTH_TOKEN\` and \`NETLIFY_SITE_ID\` (\`18c85256-d6f1-4f5a-97b2-df3309300625\`) to GitHub Repository Secrets, or link this repo in Netlify Project Settings."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Setup Node.js
+        if: steps.netlify-check.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Cache npm dependencies
+        if: steps.netlify-check.outputs.configured == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json', 'package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+
+      - name: Install dependencies
+        if: steps.netlify-check.outputs.configured == 'true'
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Build and deploy to Netlify
+        if: steps.netlify-check.outputs.configured == 'true'
+        run: |
+          npm install --global netlify-cli@latest
+          netlify build --context production
+          netlify deploy --prod --site="$NETLIFY_SITE_ID"
