@@ -42,3 +42,22 @@ npm run dev
 ```
 
 เปิดใช้งานได้ที่ [http://localhost:3000](http://localhost:3000)
+
+## CI/CD (GitHub Actions + Vercel)
+
+โปรเจคนี้ตั้งค่า Workflow ไว้ที่ `.github/workflows/ci-cd.yml`:
+
+- **CI (`ci`):** ทำงานอัตโนมัติเมื่อ `push` หรือเปิด `pull_request` เข้า `main` เพื่อรัน `tsc --noEmit`, `npm run lint` และ `npm run build`
+- **CD (`deploy-production`):** ทำงานหลัง `ci` ผ่านเมื่อ `push` ลง `main` (หรือกดรันแบบ `workflow_dispatch`) เพื่อ Build และ Deploy ขึ้น **Vercel Production**
+
+### ขั้นตอนเปิดใช้งาน Auto-Deploy ขึ้น Vercel
+
+1. **บน Vercel:** สร้าง/ลิงก์โปรเจคใน Vercel Dashboard (หรือรัน `vercel link` ในเครื่องเพื่อดูค่า `orgId` และ `projectId` ใน `.vercel/project.json`) และตั้ง Environment Variables ใน Vercel Project Settings:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+2. **บน GitHub Repository (`Settings > Secrets and variables > Actions`):** เพิ่ม Repository Secrets 3 ค่า:
+   - `VERCEL_TOKEN` (สร้างได้จาก Vercel Account Settings > Tokens)
+   - `VERCEL_ORG_ID`
+   - `VERCEL_PROJECT_ID`
+3. **บน Supabase Dashboard (`Authentication > URL Configuration`):** เพิ่ม URL ของเว็บที่ Deploy บน Vercel ลงใน **Site URL** และ **Redirect URLs** (เช่น `https://your-app.vercel.app/auth/confirm`) เพื่อให้ลิงก์ยืนยันอีเมลทำงานบน Production ได้
+4. *(ทางเลือก)* หากเชื่อม GitHub Repo กับ Vercel Git Integration ไว้ด้วยแล้ว แนะนำเพิ่ม `vercel.json` (`{ "git": { "deploymentEnabled": false } }`) เพื่อไม่ให้ Vercel Deploy ซ้ำ 2 รอบกับ GitHub Actions
